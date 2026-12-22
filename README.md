@@ -5,32 +5,61 @@
   <img alt="Three.js" src="https://img.shields.io/badge/Three.js-WebGL-18364C?logo=threedotjs">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&amp;logoColor=white">
   <img alt="OpenCV" src="https://img.shields.io/badge/OpenCV-ArUco-5262CB?logo=opencv">
-  <img alt="WebSocket" src="https://img.shields.io/badge/WebSocket-双向通信-0369A1">
+  <img alt="WebSocket" src="https://img.shields.io/badge/WebSocket-Realtime-0369A1">
 </p>
 
-# 空地协同控制与仿真平台
+# 空陆协同竞速系统
 
-无人车在迷宫里只能看到眼前的路。切换到无人机视角，可以观察墙体和拱门的分布，再从高处寻找车顶的定位标记。本项目围绕服务外包创新创业大赛的无人机与无人车协同任务，提供三维赛道、双端控制台和可独立运行的视觉与路径规划实验。
+**🏆 中国大学生服务外包创新创业大赛 · 全国三等奖**<br>
+A06 企业命题「融瓴机器人联盟·空陆协同竞速挑战赛」｜山东融瓴智能制造有限公司命题
 
-**第一次体验建议从 [三维仿真](#快速部署) 开始。** 无需赛事账号或实体设备，就能在浏览器里同时观察无人机、无人车和全局视角。
+**一架无人机、一辆无人车，如何在 15 分钟内一起穿过迷宫？**
 
-[功能特色](#功能特色) · [效果展示](#效果展示) · [技术架构](#技术架构) · [快速部署](#快速部署) · [项目结构](#项目结构)
+无人机能从空中看清岔路，却必须穿过拱门，最终落在车顶直径不超过 50 厘米的指定区域。无人车既要绕过地面障碍，又要在最后一段稳稳载着无人机冲过终点。两台设备都要远程自主运行，全程禁止人工遥控。
 
-## 功能特色
+我们基于融瓴提供的设备和远程控制 API 开发了这套系统。团队用 **Three.js** 搭建三维赛道，复现空中和地面的视野差异，用 **OpenCV** 识别拱门和车顶标记，并通过 **Vue 与 FastAPI** 组织设备监测、任务下发和降落控制。
 
-| 任务 | 实现方式 | 关键代码 |
+[赛题与方案](#赛题与方案) · [效果展示](#效果展示) · [技术架构](#技术架构) · [快速部署](#快速部署) · [项目结构](#项目结构)
+
+## 赛题与方案
+
+赛场由 **50 m × 50 m** 的物理围栏划定，障碍物高度不超过 **1.5 m**。比赛允许重新降落最多两次，冲刺途中无人机掉落即判失败。最后一次交接决定了两台设备能否共同完赛。
+
+### 任务流程
+
+```mermaid
+flowchart LR
+    A["无人机起飞观测"] --> B["空中穿越拱门"]
+    A --> C["引导无人车穿越迷宫"]
+    B --> D["会合并对准车顶"]
+    C --> D
+    D --> E["无人机降落"]
+    E --> F["无人车载机冲刺"]
+    classDef air fill:#15365c,stroke:#60a5fa,color:#eff6ff
+    classDef ground fill:#064e45,stroke:#2dd4bf,color:#ecfeff
+    classDef joint fill:#493616,stroke:#fbbf24,color:#fffbeb
+    class A,B air
+    class C ground
+    class D,E,F joint
+```
+
+### 关键技术与代码
+
+| 挑战 | 实现思路 | 代码入口 |
 | --- | --- | --- |
-| 观察赛道 | Three.js 渲染迷宫、草地和拱门，独立更新两路相机与全局画面 | [ThreeScene.vue](air_mock_test/airtest_frontend/src/components/ThreeScene.vue) · [Maze.js](air_mock_test/airtest_frontend/src/components/Maze.js) |
-| 操控两类设备 | 虚拟摇杆与键盘控制，集中显示电量、速度、GPS 和抓拍图像 | [MainControl.vue](frontend/src/views/MainControl.vue) |
-| 定位车辆 | OpenCV 检测 ArUco 标记，估算相对相机的三维位置，支持单图和摄像头输入 | [test2.py](air_mock_test/airtest_backend/test2.py) |
-| 规划穿越路线 | 按颜色识别墙体、拱门和可通行区域，在栅格地图上执行 A* 搜索 | [path_planning.py](path_planning.py) |
-| 调试自动任务 | FastAPI 提供控制、抓拍和降落接口，配合自动任务页面调试 | [AutoControl.vue](frontend/src/views/AutoControl.vue) · [降落服务](backend/app/services/landing_service.py) |
+| 空中如何找准拱门？ | 从图像中提取轮廓，结合几何特征和颜色筛选拱门，计算相对位置与穿越目标。 | [拱门检测](air_mock_test/airtest_backend/suanfa/arch_detection.py) |
+| 地面如何选择路线？ | 将赛道俯视图转成可通行区域与障碍物组成的栅格，用 A* 搜索起点到终点的路线。 | [路径规划](path_planning.py) |
+| 如何认出目标车辆？ | 通过车顶 ArUco 标记区分车辆，估算标记相对相机的位置和姿态。 | [位姿估计](air_mock_test/airtest_backend/test2.py) |
+| 如何对准车顶？ | 根据标记中心与画面中心的偏差，用 PID 调整位置。降落服务分别管理检测、对齐和下降，并支持取消任务。 | [降落控制](backend/app/services/landing_service.py) |
+| 如何协调两台设备？ | 通过 WebSocket 传递控制指令与遥测数据，仿真脚本按阶段调度起飞、穿越、降落与冲刺。 | [任务调度](air_mock_test/airtest_backend/auto_control.py) · [控制台](frontend/src/views/MainControl.vue) |
+
+> **复现范围**　上图展示赛题目标。仓库中的仿真脚本按预设拱门和路线演练任务，视觉识别、A* 寻路和车顶降落服务可分别调试。键盘与摇杆用于开发测试，比赛要求设备自主运行。
 
 ## 效果展示
 
 ### 同一赛道，三个视角
 
-左侧上下两幅画面分别来自无人机和无人车，右侧展示全局位置。按住 I 升高无人机，再用 Q 调整云台俯角，观察两路画面的差异。
+左上是无人机视角，左下是无人车视角，右侧是全局赛道。[启动本地仿真](#快速部署)后，按住 I 升高无人机，再用 Q 调整云台俯角。对照两路画面，可以看到地面视角被墙体挡住的岔路。
 
 ![本地三维仿真运行截图，包含两路相机与全局迷宫](docs/images/simulation.png)
 
