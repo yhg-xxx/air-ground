@@ -48,7 +48,6 @@ const keys = ref({});
 const isAutoMissionRunning = ref(false);
 const autoMissionStatus = ref('');
 let ws = null; // WebSocket连接
-let telemetryInterval = null; // 遥测数据发送定时器
 
 // 自动化路径规划 - 根据用户提供的路线图片生成
 const AUTO_PATHS = {
@@ -206,8 +205,6 @@ function connectWebSocket() {
   
   ws.onopen = () => {
     console.log('WebSocket连接已建立，readyState:', ws.readyState);
-    // 开始定期发送遥测数据
-    startTelemetrySending();
   };
   
   ws.onmessage = (event) => {
@@ -253,10 +250,6 @@ function connectWebSocket() {
 }
 
 function disconnectWebSocket() {
-  if (telemetryInterval) {
-    clearInterval(telemetryInterval);
-    telemetryInterval = null;
-  }
   if (ws) {
     ws.close();
     ws = null;
