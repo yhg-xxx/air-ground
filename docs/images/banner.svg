@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250">
+<title>Air Ground · 空地协同控制与仿真平台</title>
+<defs>
+<linearGradient id="bg" x2="1" y2=".25"><stop stop-color="#071629"/><stop offset="1" stop-color="#103651"/></linearGradient>
+<pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" stroke="#82cfff" opacity=".12" fill="none"/></pattern>
+</defs>
+<rect width="1200" height="250" rx="15" fill="url(#bg)"/>
+<rect width="1200" height="250" fill="url(#grid)"/>
+<g font-family="Arial, sans-serif">
+<text x="58" y="55" fill="#5eead4" font-size="16" letter-spacing="4">UAV  /  UGV     +     SIMULATION</text>
+<text x="54" y="139" fill="white" font-weight="bold" font-size="76">AIR<tspan fill="#5eead4">/</tspan>GROUND</text>
+<text x="58" y="199" fill="#bddcf4" font-size="28" letter-spacing="5">空地协同控制与仿真平台</text>
+</g>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(925 151) matrix(1 .41 -1 .41 0 0)" stroke="#357c9f" stroke-width="5">
+<path d="M-116 -104H116V104H-116ZM-60 -104V5H-116M-60 52H44V104M-10 -50H116M44 -50V7H116"/>
+<path d="M-94 80H12V28H-34V-78H84" stroke="#5eead4" stroke-dasharray="7 9"/>
+</g>
+<path d="M877 79L795 168M929 79L999 168" stroke="#77cbff" stroke-dasharray="4 6"/>
+<g stroke="#e2f5ff" stroke-width="7"><path d="M851 52L955 84M851 84L955 52"/>
+<rect x="881" y="58" width="44" height="21" rx="8" fill="#103651"/></g>
+<g stroke="#5eead4" stroke-width="3"><ellipse cx="851" cy="48" rx="30" ry="8"/><ellipse cx="955" cy="48" rx="30" ry="8"/><ellipse cx="851" cy="84" rx="30" ry="8"/><ellipse cx="955" cy="84" rx="30" ry="8"/></g>
+<path d="M824 163L859 149L890 162V178L855 193L824 179ZM824 163L855 177L890 162M855 177V193" fill="#103651" stroke="white" stroke-width="3"/>
+<g fill="#5eead4"><circle cx="833" cy="183" r="6"/><circle cx="864" cy="190" r="6"/><circle cx="883" cy="182" r="6"/></g>
+</g></svg>
