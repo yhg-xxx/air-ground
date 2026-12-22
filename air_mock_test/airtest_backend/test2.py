@@ -501,19 +501,207 @@ def simple_aruco_detection():
     print(f"\nDetection finished, total frames: {frame_count}")
 
 
+def detect_aruco_in_image(image_path, output_path=None, marker_length=0.1, coordinate_system=1):
+    """
+    Detect ArUco markers in a single image and draw annotations
+    
+    Args:
+        image_path: Path to input image
+        output_path: Path to save output image (optional)
+        marker_length: Physical size of marker in meters
+        coordinate_system: 1 for center, 0 for top-left
+    """
+    print("\n" + "=" * 50)
+    print("ArUco Marker Detection on Image")
+    print("=" * 50)
+    
+    # Read image
+    image = cv2.imread(image_path)
+    if image is None:
+        print(f"Error: Cannot read image from {image_path}")
+        return None
+    
+    height, width = image.shape[:2]
+    print(f"Image loaded: {width}x{height}")
+    
+    # Create detector
+    dictionary = aruco.getPredefinedDictionary(aruco.DICT_6X6_250)
+    parameters = aruco.DetectorParameters()
+    detector = aruco.ArucoDetector(dictionary, parameters)
+    
+    # Camera intrinsic parameters
+    camera_matrix = np.array([
+        [width, 0, width / 2],
+        [0, width, height / 2],
+        [0, 0, 1]
+    ], dtype=np.float32)
+    
+    dist_coeffs = np.zeros((5, 1))
+    
+    # Detect markers
+    corners, ids, rejected = detector.detectMarkers(image)
+    
+    display_frame = image.copy()
+    
+    if ids is not None and len(ids) > 0:
+        print(f"Detected {len(ids)} markers")
+        
+        # Draw detected markers
+        display_frame = aruco.drawDetectedMarkers(display_frame, corners, ids)
+        
+        # Get object points
+        if coordinate_system == 1:
+            half_size = marker_length / 2.0
+            object_points = np.array([
+                [-half_size, half_size, 0],
+                [half_size, half_size, 0],
+                [half_size, -half_size, 0],
+                [-half_size, -half_size, 0]
+            ], dtype=np.float32)
+        else:
+            object_points = np.array([
+                [0, 0, 0],
+                [marker_length, 0, 0],
+                [marker_length, marker_length, 0],
+                [0, marker_length, 0]
+            ], dtype=np.float32)
+        
+        # Estimate pose for each marker
+        for i in range(len(ids)):
+            success, rvec, tvec = cv2.solvePnP(
+                object_points,
+                corners[i],
+                camera_matrix,
+                dist_coeffs
+            )
+            
+            if success:
+                axis_length = marker_length * 0.5
+                cv2.drawFrameAxes(
+                    display_frame,
+                    camera_matrix,
+                    dist_coeffs,
+                    rvec,
+                    tvec,
+                    axis_length,
+                    3
+                )
+                
+                marker_corners = corners[i][0]
+                center_x = int(np.mean(marker_corners[:, 0]))
+                center_y = int(np.mean(marker_corners[:, 1]))
+                
+                cv2.putText(
+                    display_frame,
+                    f"ID: {ids[i][0]}",
+                    (center_x - 40, center_y - 40),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    (0, 255, 0),
+                    2
+                )
+                
+                x_offset = tvec[0][0]
+                y_offset = tvec[1][0]
+                z_height = tvec[2][0]
+                distance = np.linalg.norm(tvec)
+                
+                cv2.putText(display_frame, f"X: {x_offset:.2f}", (center_x - 40, center_y - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 2)
+                cv2.putText(display_frame, f"Y: {y_offset:.2f}", (center_x - 40, center_y + 15),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 2)
+                cv2.putText(display_frame, f"Z: {z_height:.2f}", (center_x - 40, center_y + 40),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 2)
+                cv2.putText(display_frame, f"Dist: {distance:.2f}", (center_x - 40, center_y + 65),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 2)
+                
+                cv2.putText(display_frame, f"X: {x_offset:.2f}", (center_x - 40, center_y - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+                cv2.putText(display_frame, f"Y: {y_offset:.2f}", (center_x - 40, center_y + 15),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+                cv2.putText(display_frame, f"Z: {z_height:.2f}", (center_x - 40, center_y + 40),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+                cv2.putText(display_frame, f"Dist: {distance:.2f}", (center_x - 40, center_y + 65),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+                
+                print(f"  Marker ID {ids[i][0]}: X={x_offset:.2f}, Y={y_offset:.2f}, Z={z_height:.2f}, Dist={distance:.2f}")
+    else:
+        print("No markers detected")
+    
+    # Draw info panel
+    y_offset = 30
+    cv2.putText(
+        display_frame,
+        "ArUco Marker Detection",
+        (10, y_offset),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.7,
+        (0, 255, 255),
+        2
+    )
+    y_offset += 25
+    
+    coord_system = "Center" if coordinate_system == 1 else "Top-left"
+    cv2.putText(
+        display_frame,
+        f"Coords: {coord_system}",
+        (10, y_offset),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.5,
+        (255, 255, 255),
+        1
+    )
+    y_offset += 25
+    
+    cv2.putText(
+        display_frame,
+        f"Markers: {len(ids) if ids is not None else 0}",
+        (10, y_offset),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.5,
+        (255, 255, 255),
+        1
+    )
+    
+    # Save output if path provided
+    if output_path:
+        cv2.imwrite(output_path, display_frame)
+        print(f"Saved result to: {output_path}")
+    
+    # Show result
+    print("\nPress any key to close the window...")
+    cv2.imshow("ArUco Image Detection", display_frame)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+    
+    print("=" * 50)
+    return display_frame
+
+
 if __name__ == "__main__":
-    # Method 1: Use full version
-    try:
-        detector = RealTimeArUcoPoseDetector(
-            camera_id=0,
-            marker_length=0.1,
-            coordinate_system=1
-        )
+    import sys
+    
+    if len(sys.argv) > 1 and sys.argv[1] == "image":
+        # Image detection mode
+        if len(sys.argv) < 3:
+            print("Usage: python test2.py image <image_path> [output_path]")
+            print("Example: python test2.py image img_2.png result.png")
+        else:
+            image_path = sys.argv[2]
+            output_path = sys.argv[3] if len(sys.argv) > 3 else None
+            detect_aruco_in_image(image_path, output_path)
+    else:
+        # Real-time camera detection mode (default)
+        try:
+            detector = RealTimeArUcoPoseDetector(
+                camera_id=0,
+                marker_length=0.1,
+                coordinate_system=1
+            )
 
-        detector.run()
-    except Exception as e:
-        print(f"Full version failed: {e}")
-        print("\nTrying simplified version...")
+            detector.run()
+        except Exception as e:
+            print(f"Full version failed: {e}")
+            print("\nTrying simplified version...")
 
-        # Method 2: Use simplified version
-        simple_aruco_detection()
+            simple_aruco_detection()
