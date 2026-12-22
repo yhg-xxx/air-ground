@@ -43,8 +43,8 @@ const handleLogin = async (target = 'control') => {
   try {
     isLoading.value = true
     
-    // 调用官方API获取token
-    const token = await officialServerAPI.getToken()
+    const devToken = import.meta.env.DEV && import.meta.env.VITE_DEV_TOKEN
+    const token = devToken || await officialServerAPI.getToken()
     
     // 保存token到localStorage
     localStorage.setItem('official_token', token)

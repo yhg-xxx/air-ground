@@ -188,21 +188,6 @@
                     />
                   </div>
                 </div>
-<<<<<<< HEAD
-=======
-                
-                <div class="gimbal-joystick-wrapper">
-                  <VirtualJoystick
-                    :size="120"
-                    topLabel="上仰"
-                    bottomLabel="下俯"
-                    leftLabel="左滚"
-                    rightLabel="右滚"
-                    :autoCenter="true"
-                    @change="handleGimbalJoystick"
-                  />
-                </div>
->>>>>>> af5652457d7df8440f9f550df66f2f103f1b09f0
 
                 <div class="drone-buttons compact">
                   <el-button type="primary" size="small" @click="sendDroneCommand('takeoff')">
@@ -1020,6 +1005,26 @@ onUnmounted(() => {
   background: rgba(45, 55, 72, 0.3);
   backdrop-filter: blur(15px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  overflow-y: auto;
+}
+
+/* 控制卡片滚动条样式 */
+.control-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.control-card::-webkit-scrollbar-track {
+  background: rgba(74, 85, 104, 0.1);
+  border-radius: 3px;
+}
+
+.control-card::-webkit-scrollbar-thumb {
+  background: rgba(74, 85, 104, 0.5);
+  border-radius: 3px;
+}
+
+.control-card::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 85, 104, 0.7);
 }
 
 .card-header {
